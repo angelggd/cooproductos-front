@@ -355,7 +355,7 @@ function VistaSolicitud() {
         if(cliente.ocupacion_id==0) return {error:true, msg:"Debe seleccionar ocupacion"};
         if(cliente.sexo==0) return {error:true, msg:"Debe seleccionar sexo"};
         if(cliente.fechanac === "" ) return {error:true, msg:"Fecha de nacimiento no valida"};
-        if(cliente.fechaing === "" ) return {error:true, msg:"Fecha de ingreso no valida"};
+        //if(cliente.fechaing === "" ) return {error:true, msg:"Fecha de ingreso no valida"};
         if(cliente.vendedor_id == 0 ) return {error:true, msg:"Debe seleccionar un vendedor"};
         if(!file) return {error:true, msg:"No ha cargado volante de pago"};
         return {error:false, msg:""}
@@ -453,6 +453,8 @@ function VistaSolicitud() {
        }; //fin grabacion del usuario
 
        //ahora grabamos en la tabla de clientes
+       const fhoy = new Date();
+       const fing = cliente.fechaing === "" ? fhoy : cliente.fechaing;
        if(idcliente==0) {
           const xcliente = {
              tercero_id: idtercero,

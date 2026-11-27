@@ -10,6 +10,7 @@ export default function CreditSimulator() {
   const [monto, setMonto] = useState(null);
   const [meses, setMeses] = useState(10);
   const [cuota, setCuota] = useState(0);
+  const [cuotapred, setCuotapred] = useState(0);
   const [tasaAnual, setTasaAnual] = useState(0.00);
   const [inversion, setInversion] = useState(0);
   const [tasa, setTasa] = useState(0.000000);
@@ -75,10 +76,17 @@ export default function CreditSimulator() {
          toast.info("Debe seleccionar modelo de credito");
          return;
       };
-      if (!monto || monto <= 0) {
-         toast.info("Digite monto a solicitar");
-         return;
-      };
+      if(cuotapred==0) {
+         if (!monto || monto <= 0) {
+            toast.info("Digite monto a solicitar");
+            return;
+         };
+      } else {
+         if (!cuota || cuota <= 0) {
+            toast.info("Digite cuota disponible");
+            return;
+         };
+      }   
       const tasaReal = Number(modelo.mod_tasa);
       const tasaFiscal = Number(tasa);  
       const xmonto = parseInt(monto);
@@ -110,16 +118,26 @@ export default function CreditSimulator() {
          const por_uti = Number(utilidad)/100;
          const aval = por_uti * 1.19;
          const dif_aval = 1 - aval;
-         let ninversion = parseInt(monto / dif_aval);
-         const aestudio = ninversion - monto;
          const tasaC = tasaFiscal/100;
-         const vcuota1= tasaC * ( 1 + tasaC ) ** meses;
-         const vcuota2= ( 1 + tasaC ) ** meses-1
-         const vcuota = ninversion * ( vcuota1 / vcuota2 );
-         setCuota(parseInt(vcuota));
-         setInversion(ninversion);
-         return;
+         if(cuotapred==0) { //calculamos la cuota segun el monto y plazo
+            let ninversion = parseInt(monto / dif_aval);
+            const aestudio = ninversion - monto;
+            const vcuota1= tasaC * ( 1 + tasaC ) ** meses;
+            const vcuota2= ( 1 + tasaC ) ** meses-1
+            const vcuota = ninversion * ( vcuota1 / vcuota2 );
+            setCuota(parseInt(vcuota));
+            setInversion(ninversion);
+            return;
+         } else {  //calculamos el monto segun la cuota y plazo
+            const vcuota1= tasaC * ( 1 + tasaC ) ** meses;
+            const vcuota2= ( 1 + tasaC ) ** meses-1
+            let ninversion = Number(cuota) * vcuota2 / vcuota1;
+            let vinv = parseInt(ninversion * dif_aval);
+            setMonto(vinv);
+            return; 
+         }
       };
+
   };
 
   //funcion q se dispara cuando se hacen cambios
@@ -135,7 +153,19 @@ export default function CreditSimulator() {
         setMonto(0);
         return;
      }
-     if(propiedad=="monto") setMonto(valor);
+     if(propiedad=="monto") {
+        setMonto(valor);
+        setCuota(0);
+     };   
+     if(propiedad=="cuota") {
+        setCuota(valor);
+        setMonto(0);
+     };   
+     if(propiedad=="cuotapred") {
+        setCuotapred(valor);
+        setMonto(0);
+        setCuota(0);
+     };   
   };
 
   const cargaSolicitud = () => {
@@ -173,6 +203,13 @@ export default function CreditSimulator() {
                 )}
              </select>
           </div>
+          <div className="flex justify-center text-[16px] shadow-lg">
+             <select name="cuotapred" onChange={(e)=>cambios(e)} value={cuotapred}>
+                <option value="0">Calcular Cuota</option> 
+                <option value="1">Calcular Monto</option>
+             </select>  
+          </div>
+          {cuotapred==0  ?
           <div>
             <label className="block text-gray-700 font-semibold md:mb-2">Monto Solicitado ($)</label>
             <input 
@@ -186,6 +223,21 @@ export default function CreditSimulator() {
               required
             />
           </div>  
+          : 
+          <div>
+            <label className="block text-gray-700 font-semibold md:mb-2">Cuota Disponible ($)</label>
+            <input 
+              type="number" 
+              value={cuota}
+              name="cuota"
+              min={0}
+              onChange={(e) => cambios(e)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary outline-none transition-all"
+              placeholder="Ej. 500000"
+              required
+            />
+          </div>  
+          }
           <div>
             <label className="block text-gray-700 font-semibold md:mb-2">Plazo (Meses)</label>
             <input 
@@ -205,15 +257,27 @@ export default function CreditSimulator() {
           <button 
             type="submit" 
             className="w-full bg-accent hover:bg-secondary text-white font-bold py-1 md:py-3 rounded-lg transition-colors duration-300 shadow-md">
-            Calcular Cuota
+            {`${cuotapred==0 ? "Calcular Cuota" : "Calcular Monto"} `}
           </button>
         </form>
 
-        {cuota>0 && (
+        {cuotapred==0 && cuota>0 && (
           <div className="mt-4 md:mt-8 p-3 md:p-6 bg-primary text-white rounded-xl text-center shadow-inner transition-opacity duration-500">
-            <p className="text-lg opacity-90">Valor Cuota Calculada:</p>
+            <p className="text-lg opacity-90">Valor Cuota Calculada:"</p>
             <p className="text-4xl font-bold text-accent mt-2">
               ${cuota.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
+            </p>
+            <button className="w-full rounded-lg bg-amber-300 text-black text-center mt-4 p-2 font-bold cursor-pointer hover:bg-amber-400"
+               onClick={()=>cargaSolicitud()}
+            >¡SOLICITALO YA!</button>
+          </div>
+        )}
+
+        {cuotapred==1 && monto>0 && (
+          <div className="mt-4 md:mt-8 p-3 md:p-6 bg-primary text-white rounded-xl text-center shadow-inner transition-opacity duration-500">
+            <p className="text-lg opacity-90">Monto Calculado:</p>
+            <p className="text-4xl font-bold text-accent mt-2">
+              ${monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
             </p>
             <button className="w-full rounded-lg bg-amber-300 text-black text-center mt-4 p-2 font-bold cursor-pointer hover:bg-amber-400"
                onClick={()=>cargaSolicitud()}
