@@ -369,8 +369,8 @@ function PreSolicitud() {
                           <button className={`text-white rounded-lg p-2 text-lg ${validaI==2 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>validaIdentidad(3)}>Firma Documentos</button>
                           <button className={`text-white rounded-lg p-2 text-lg ${validaI==3 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>seguirSolicitud()}>Continuar Solicitud</button>
                           <h1>&nbsp;</h1>
-                          <button className={`text-white rounded-lg p-2 text-lg ${user.id!==0 ? "bg-green-600 hover:bg-green-800 cursor-pointer" :"bg-gray-300"}`} onClick={()=>guardaTemporal()}>Guardar Temporal</button>
-                          <button className={`text-white rounded-lg p-2 text-lg ${user.id!==0 ? "bg-green-600 hover:bg-green-800 cursor-pointer" :"bg-gray-300"}`} onClick={()=>cargaTemporal()}>Cargar Temporal</button>
+                          <button className="text-white rounded-lg p-2 text-lg bg-green-600 hover:bg-green-800 cursor-pointer" onClick={()=>guardaTemporal()}>Guardar Temporal</button>
+                          <button className="text-white rounded-lg p-2 text-lg bg-green-600 hover:bg-green-800 cursor-pointer" onClick={()=>cargaTemporal()}>Cargar Temporal</button>
                           <h1>&nbsp;</h1>
                        </div>  
                      </div>
