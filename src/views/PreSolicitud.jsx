@@ -5,9 +5,14 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import  {Dialog}  from 'primereact/dialog';
 import { getTipodoc, getParametroByCod } from '../services/srvGenerales';
+import { getTemporalById, getTemporales, saveTemporal } from '../services/srvTemporal';
+import { RiDeleteBin2Fill } from "react-icons/ri";
 
 function PreSolicitud() {
-    let solicitud = JSON.parse(localStorage.getItem("solicitud"));
+    let solici = JSON.parse(localStorage.getItem("solicitud"));
+    const [solicitud, setSolicitud] = useState(solici);
+    const [showTemporales, setShowTemporales] = useState(false);
+    const [temporales, setTemporales] = useState([]);
     const user = JSON.parse(localStorage.getItem("user"));
     const navigate = useNavigate();
     const [validaI, setValidaI] = useState(0);
@@ -143,6 +148,85 @@ function PreSolicitud() {
         const clienteJSON = JSON.stringify(cliente);
         localStorage.setItem("cliente", clienteJSON);      
         navigate('/VistaSolicitud')
+    };
+
+    //esta funcion guarda temporalmente los datos
+    const guardaTemporal = async() => {
+       if(user.id==0) return;
+       const valida = validacion();
+       if(valida.error) {
+          toast.warning(valida.msg);
+          return;
+       };
+       const fecha = new Date();
+       const datos = {
+          ter_razon: cliente.ter_razon,
+          ter_apellido1: cliente.ter_apellido1,
+          ter_apellido2: cliente.ter_apellido2,
+          ter_nombre1: cliente.ter_nombre1,
+          ter_nombre2: cliente.ter_nombre2,
+          ter_documento: cliente.ter_documento,
+          ter_email: cliente.ter_email,
+          ter_celular: cliente.ter_celular,
+          tipodoc_id: cliente.tipodoc_id,
+          tipopersona_id: cliente.tipopersona_id,
+          tem_monto: solicitud.monto,
+          tem_tasa: solicitud.tasa,
+          tem_ncuotas: solicitud.meses,
+          tem_vcuota: solicitud.cuota,
+          tem_fechasolicitud: fecha,
+          tem_inversion: solicitud.inversion,
+          tem_modelo: solicitud.modelo,
+          usuario_id: user.id,
+       };
+       const resul = await saveTemporal(datos, user.token);
+       if(resul.status!==200) {
+          toast.error("Ocurrio un error al guardar temporalmente la solicitud");
+          return;
+       };
+       toast.success("Solicitud guardada temporalmente");
+    };
+
+    //cargar temporalmente la solicitud
+    const cargaTemporal = async() => {
+       if(user.id==0) return;
+       const resul = await getTemporales(user.token);
+       if(resul.status!==200) return;
+       const datos = resul.data;
+       setTemporales(datos);
+       setShowTemporales(true);
+    };
+
+    //seleccion de un registro temporal
+    const seleccionaTmp = async(id) =>{
+       const resul = await getTemporalById(id, user.token);
+       if(resul.status!==200) return;
+       const ydatos = resul.data;
+       const cli = {
+          ter_razon: ydatos.ter_razon,
+          ter_apellido1: ydatos.ter_apellido1,
+          ter_apellido2: ydatos.ter_apellido2,
+          ter_nombre1: ydatos.ter_nombre1,
+          ter_nombre2: ydatos.ter_nombre2,
+          ter_documento: ydatos.ter_documento,
+          ter_email: ydatos.ter_email,
+          ter_celular: ydatos.ter_celular,
+          tipodoc_id: ydatos.tipodoc_id,
+          tipopersona_id: ydatos.tipopersona_id,
+          robot: 1,
+       };
+       setCliente(cli);
+       const soli = {
+          monto: Number(ydatos.tem_monto),
+          tasa: Number(ydatos.tem_tasa),
+          meses: Number(ydatos.tem_ncuotas),
+          cuota: Number(ydatos.tem_vcuota),
+          inversion: Number(ydatos.tem_inversion),
+          modelo: Number(ydatos.tem_modelo),
+       };
+       setSolicitud(soli);       
+       setShowTemporales(false);
+       setValidaI(3);
     };
     
     return (
@@ -282,13 +366,53 @@ function PreSolicitud() {
                           <h1 className="text-center">Paso 4</h1> 
                           <button className={`text-white rounded-lg p-2 text-lg ${validaI==0 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>validaIdentidad(1)}>Validar Identidad</button>
                           <button className={`text-white rounded-lg p-2 text-lg ${validaI==1 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>validaIdentidad(2)}>Validar Datacrédito</button>
-                          <button className={`text-white rounded-lg p-2 text-lg ${validaI==2 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>validaIdentidad(3)}>Validación ZapSign</button>
+                          <button className={`text-white rounded-lg p-2 text-lg ${validaI==2 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>validaIdentidad(3)}>Firma Documentos</button>
                           <button className={`text-white rounded-lg p-2 text-lg ${validaI==3 ? "bg-green-400 hover:bg-green-600 cursor-pointer" :"bg-gray-300"}`} onClick={()=>seguirSolicitud()}>Continuar Solicitud</button>
+                          <h1>&nbsp;</h1>
+                          <button className={`text-white rounded-lg p-2 text-lg ${user.id!==0 ? "bg-green-600 hover:bg-green-800 cursor-pointer" :"bg-gray-300"}`} onClick={()=>guardaTemporal()}>Guardar Temporal</button>
+                          <button className={`text-white rounded-lg p-2 text-lg ${user.id!==0 ? "bg-green-600 hover:bg-green-800 cursor-pointer" :"bg-gray-300"}`} onClick={()=>cargaTemporal()}>Cargar Temporal</button>
+                          <h1>&nbsp;</h1>
                        </div>  
                      </div>
                   </div>
               </div>
-
+              {/*Caja de validacion final*/}
+              <Dialog header="" 
+                     visible={showTemporales} 
+                     className="w-full md:w-[70%] border-2 bg-blue-500 p-2 text-left text-[20px] rounded-lg text-white" 
+                     onHide={() => { if (!showTemporales) return; setShowTemporales(false)}}>
+                <h1 className="w-full text-center bg-blue-900">Solicitudes Temporales Pendientes</h1>
+                <table className="w-full text-[16px]">
+                   <thead className="bg-gray-400">
+                     <tr>
+                        <th>Id</th>
+                        <th>Cliente</th>
+                        <th>Documento</th>
+                        <th>Fecha</th>
+                        <th>Monto</th>
+                        <th>#Cuotas</th>
+                        <th>Valorcuota</th>
+                        <th>Acción</th>
+                        <th>Borrar</th>
+                     </tr>
+                   </thead>
+                   <tbody>
+                     {temporales.map(sol=>
+                        <tr>
+                           <td>{sol.id}</td>
+                           <td>{sol.ter_razon}</td>
+                           <td>{sol.ter_documento}</td>
+                           <td>{sol.tem_fechasolicitud}</td>
+                           <td>{sol.tem_monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</td>
+                           <td>{sol.tem_ncuotas}</td>
+                           <td>{sol.tem_vcuota.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</td>
+                           <td><button className="rounded-lg px-2 bg-amber-50 text-black hover:bg-amber-200 cursor-pointer" onClick={()=>seleccionaTmp(sol.id)}>Seleccionar</button></td>
+                           <td><RiDeleteBin2Fill size="20" className="hover:text-red-500"/></td>
+                        </tr>
+                     )}
+                   </tbody>
+                </table>
+              </Dialog>  
               <Footer />
            </div>   
        </div>
